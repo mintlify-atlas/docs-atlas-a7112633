@@ -1,0 +1,435 @@
+---
+title: "Food Catch Main Script"
+description: "Main controller script for the Food Catch falling items minigame"
+---
+
+## Overview
+
+The Food Catch main script (`main.gd`) manages gameplay for a minigame where players catch falling food items while avoiding trash. It features a lives system, dynamic difficulty scaling, touch controls, and visual effects.
+
+**Script Path:** `minigames/food_catch/main.gd`
+
+**Extends:** `Node2D`
+
+## Exported Variables
+
+### Item Scenes
+
+<ParamField path="food_scene" type="PackedScene">
+  Scene resource for edible food items that increase score when caught.
+</ParamField>
+
+<ParamField path="trash_scene" type="PackedScene">
+  Scene resource for trash items that decrease lives when caught.
+</ParamField>
+
+<ParamField path="bonus_scene" type="PackedScene">
+  Scene resource for special bonus items that award extra points.
+</ParamField>
+
+<ParamField path="floating_text_scene" type="PackedScene">
+  Scene resource for floating text effects displayed when items are caught.
+</ParamField>
+
+### Spawn Configuration
+
+<ParamField path="spawn_every" type="float" default="0.8">
+  Base time interval between spawns in seconds. Decreases as difficulty increases.
+</ParamField>
+
+<ParamField path="bonus_probability" type="float" default="0.05">
+  Probability (0-1) of spawning a bonus item instead of regular food/trash.
+</ParamField>
+
+<ParamField path="trash_probability" type="float" default="0.35">
+  Probability (0-1) of spawning trash when not spawning bonus.
+</ParamField>
+
+### Difficulty Scaling
+
+<ParamField path="difficulty_interval" type="float" default="30.0">
+  Time in seconds between difficulty increases.
+</ParamField>
+
+<ParamField path="speed_multiplier" type="float" default="1.2">
+  Factor by which falling speed increases with each difficulty stage.
+</ParamField>
+
+<ParamField path="spawn_multiplier" type="float" default="0.85">
+  Factor by which spawn interval decreases with each difficulty stage (makes spawning faster).
+</ParamField>
+
+## Node References
+
+### UI Nodes
+
+```gdscript
+@onready var score_label: Label = $CanvasLayer/ScoreLabel
+@onready var lives_label: Label = $CanvasLayer/LivesLabel
+@onready var difficulty_label: Label = $CanvasLayer/DifficultyLabel
+@onready var damage_border: ColorRect = $CanvasLayer/DamageBorder
+@onready var panel: Panel = $CanvasLayer/GameOverPanel
+@onready var backButton: Button = $CanvasLayer/backButton
+@onready var intro_panel: Control = $intro_panel
+```
+
+### Touch Controls
+
+```gdscript
+@onready var touch_left = $CanvasLayer/TouchLeft
+@onready var touch_right = $CanvasLayer/TouchRight
+```
+
+### Game Objects
+
+```gdscript
+@onready var player = $Player
+@onready var bg: Node2D = $Background
+```
+
+### Audio
+
+```gdscript
+@onready var sfx_eat: AudioStreamPlayer = $SFX_Eat
+@onready var sfx_bad: AudioStreamPlayer = $SFX_Bad
+@onready var sfx_bonus: AudioStreamPlayer = $SFX_Bonus
+```
+
+### Particle Effects
+
+```gdscript
+@onready var pescao1der: CPUParticles2D = $pescao1der
+@onready var pescao1izq: CPUParticles2D = $pescao1izq
+@onready var pescao2der: CPUParticles2D = $pescao2der
+@onready var bubbles: CPUParticles2D = $bubbles
+```
+
+## State Variables
+
+<ParamField path="score" type="int" default="0">
+  Current player score. Increases by 10 for food, varies for bonuses.
+</ParamField>
+
+<ParamField path="lives" type="int" default="3">
+  Remaining lives. Game ends when reaches 0.
+</ParamField>
+
+<ParamField path="difficulty_stage" type="int" default="0">
+  Current difficulty level. Increments periodically to increase challenge.
+</ParamField>
+
+<ParamField path="is_paused" type="bool" default="false">
+  Whether the game is currently paused.
+</ParamField>
+
+<ParamField path="last_coins_gained" type="int" default="0">
+  Coins earned in current game session for display on game over.
+</ParamField>
+
+## Core Functions
+
+### Initialization
+
+<ParamField path="_ready" type="void">
+  Sets up the game environment.
+  
+  **Key Actions:**
+  - Connects touch input handlers
+  - Configures UI follow viewport
+  - Sets up button connections
+  - Initializes spawn timer (wait_time = spawn_every)
+  - Resets global speed multiplier for FallingItem class
+  - Shows intro panel and disables player until game starts
+</ParamField>
+
+### Spawning System
+
+<ParamField path="_on_spawn_timer_timeout" type="void">
+  Spawns a random falling item based on probability distribution.
+  
+  **Spawn Logic:**
+  1. Roll random number (0-1)
+  2. If < bonus_probability: spawn bonus
+  3. Else if < (bonus_probability + trash_probability): spawn trash
+  4. Else: spawn food
+  
+  **Spawn Position:** Random X between 40 and (screen_width - 40), Y = -40
+  
+  **Item Setup:**
+  - Sets z_index to 20
+  - Connects "resolved" or "resolved_bonus" signal
+  - Adds to scene tree
+</ParamField>
+
+### Item Resolution
+
+<ParamField path="_on_item_resolved" type="void">
+  Called when food or trash item is caught or missed.
+  
+  **Parameters:**
+  - `is_trash` (bool): True if item was trash, false if food
+  
+  **Trash Effect:**
+  - Decreases lives by 1
+  - Plays bad sound with pitch variation (0.9-1.0)
+  - Flashes lives label red
+  - Flashes damage overlay
+  - Triggers player damage animation
+  
+  **Food Effect:**
+  - Increases score by 10
+  - Plays eat sound with pitch variation (1.0-1.15)
+  - Flashes score label green
+  - Shows "+10" floating text
+  - Triggers player catch animation
+  
+  **Post-Action:**
+  - Updates HUD
+  - Checks for game over (if lives &lt;= 0)
+</ParamField>
+
+<ParamField path="_on_bonus_resolved" type="void">
+  Called when bonus item is caught.
+  
+  **Parameters:**
+  - `points` (int): Points awarded by the bonus
+  
+  **Effect:**
+  - Increases score by points
+  - Plays bonus sound with pitch variation (1.05-1.2)
+  - Shows floating text with point value
+  - Triggers player catch animation
+</ParamField>
+
+### HUD Management
+
+<ParamField path="_update_hud" type="void">
+  Updates score and lives display labels.
+  
+  **Format:**
+  - Score: "Puntos: {score}"
+  - Lives: "Vidas: {lives}"
+</ParamField>
+
+<ParamField path="_hud_damage_flash" type="void">
+  Flashes the lives label red to indicate damage taken.
+  
+  **Animation:** 0.06s fade to red, 0.22s fade back to original color
+</ParamField>
+
+<ParamField path="_hud_pop_flash" type="void">
+  Flashes the score label green to indicate points gained.
+  
+  **Animation:** 0.06s fade to green (#60e55a), 0.22s fade back
+</ParamField>
+
+### Visual Effects
+
+<ParamField path="_flash_damage_overlay" type="void">
+  Flashes a red damage overlay using shader material.
+  
+  **Animation:**
+  - 0.08s: intensity 0.0 → 0.5
+  - 0.25s: intensity 0.5 → 0.0
+</ParamField>
+
+<ParamField path="_spawn_floating_text" type="void">
+  Creates floating text near the player position.
+  
+  **Parameters:**
+  - `text` (String): Text to display (e.g., "+10", "+50")
+  - `color` (Color): Text color
+  
+  **Position:** Player position + Vector2(20 + random(-10,10), -30)
+</ParamField>
+
+### Audio
+
+<ParamField path="_play_varied" type="void">
+  Plays audio with random pitch variation for variety.
+  
+  **Parameters:**
+  - `player` (AudioStreamPlayer): The audio player to use
+  - `pmin` (float): Minimum pitch scale (default: 0.95)
+  - `pmax` (float): Maximum pitch scale (default: 1.05)
+  
+  **Behavior:** Stops current playback if playing, sets random pitch, then plays
+</ParamField>
+
+### Difficulty System
+
+<ParamField path="_on_DifficultyTimer_timeout" type="void">
+  Increases game difficulty periodically.
+  
+  **Changes:**
+  - Increments difficulty_stage by 1
+  - Multiplies falling speed: `FallingItem.global_speed_multiplier = pow(speed_multiplier, difficulty_stage)`
+  - Reduces spawn interval: `spawn_timer.wait_time *= spawn_multiplier`
+  - Shows "¡Más rápido!" message
+</ParamField>
+
+<ParamField path="_show_difficulty_message" type="void">
+  Displays an animated difficulty message.
+  
+  **Parameters:**
+  - `text` (String): Message to display
+  
+  **Animation:**
+  - Fade in + scale down (1.4 → 1.0) over 0.2s
+  - Hold for 1.0s
+  - Fade out over 0.4s
+</ParamField>
+
+### Game Over
+
+<ParamField path="_check_game_over" type="void">
+  Checks if lives have reached 0 and triggers game over sequence.
+  
+  **Flow:**
+  1. Stop spawn timer
+  2. Play player hide/damage animation
+  3. Wait 0.8 seconds
+  4. Save high score to ScoreManager ("food_catch" key)
+  5. Calculate and award coins (score * 0.1)
+  6. Show game over panel
+</ParamField>
+
+<ParamField path="_show_game_over" type="void">
+  Displays the game over panel with results.
+  
+  **Actions:**
+  - Sets panel title to "¡Fin del Juego!"
+  - Shows final score and coins earned
+  - Hides touch controls and back button
+</ParamField>
+
+### Pause System
+
+<ParamField path="pause_game" type="void">
+  Pauses all game activity.
+  
+  **Pauses:**
+  - Spawn timer and difficulty timer
+  - Player processing and animation
+  - All falling items and their animations
+  - All particle systems
+  
+  **Shows:** Pause panel with current score
+</ParamField>
+
+<ParamField path="resume_game" type="void">
+  Resumes game from paused state.
+  
+  **Resumes:**
+  - All timers
+  - Player processing and animation
+  - All falling items
+  - All particles (with custom speed scales for fish particles: 0.4)
+  
+  **Hides:** Pause panel
+</ParamField>
+
+<ParamField path="pause_all_particles" type="void">
+  Pauses or resumes all particle effects.
+  
+  **Parameters:**
+  - `pause` (bool): True to pause, false to resume
+  
+  **Effect:** Sets emitting state and speed_scale for all CPUParticles2D nodes
+</ParamField>
+
+<ParamField path="pause_all_falling_items" type="void">
+  Pauses or resumes all falling items in the scene.
+  
+  **Parameters:**
+  - `pause` (bool): True to pause, false to resume
+  
+  **Detection:** Checks for "FallingItem" in node name or class
+  
+  **Effect:** Sets process_mode and animation speed_scale
+</ParamField>
+
+### Touch Controls
+
+<ParamField path="_on_touch_input" type="void">
+  Handles touch/mouse input for player movement.
+  
+  **Parameters:**
+  - `event` (InputEvent): Input event
+  - `dir` (float): Direction (-1 for left, 1 for right)
+  
+  **Behavior:**
+  - On press: Sets player.touch_dir to dir
+  - On release: Sets player.touch_dir to 0.0
+</ParamField>
+
+### Navigation
+
+<ParamField path="_on_back_pressed" type="void">
+  Returns to main menu, resetting screen orientation to portrait.
+</ParamField>
+
+<ParamField path="_on_retry_pressed" type="void">
+  Reloads the current scene to restart the game.
+</ParamField>
+
+<ParamField path="_on_backButton_pressed" type="void">
+  Toggles pause state.
+</ParamField>
+
+## ScoreManager Integration
+
+```gdscript
+var score_manager = get_node("/root/ScoreManager")
+if score_manager:
+    score_manager.save_high_score("food_catch", score)
+    score_manager.add_coins(coins_earned)
+```
+
+**Game Key:** `"food_catch"`
+
+**Coin Conversion:** Final score × 0.1
+
+## Common Patterns
+
+### Global Speed Control
+
+Falling items use a class-level static multiplier:
+
+```gdscript
+# On ready
+FallingItem.global_speed_multiplier = 1.0
+
+# On difficulty increase
+FallingItem.global_speed_multiplier = pow(speed_multiplier, difficulty_stage)
+```
+
+### Probability-Based Spawning
+
+```gdscript
+var roll := randf()
+if roll < bonus_probability:
+    scene = bonus_scene
+elif roll < bonus_probability + trash_probability:
+    scene = trash_scene
+else:
+    scene = food_scene
+```
+
+### HUD Flash Animation
+
+Label flashes provide immediate visual feedback:
+
+```gdscript
+var t := create_tween()
+t.tween_property(label, "modulate", flash_color, 0.06)
+t.tween_property(label, "modulate", base_color, 0.22)
+```
+
+<Note>
+  The game uses landscape orientation during play but switches to portrait when returning to menu.
+</Note>
+
+<Warning>
+  The `FallingItem` class must be accessible globally and support the `global_speed_multiplier` static variable.
+</Warning>

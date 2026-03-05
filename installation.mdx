@@ -1,0 +1,343 @@
+---
+title: Installation
+description: Step-by-step guide to cloning Nyuron, setting up Godot 4, and running your first minigame
+---
+
+# Installation Guide
+
+This guide will walk you through setting up the Nyuron project on your local machine, from cloning the repository to running your first minigame.
+
+## Prerequisites
+
+Before you begin, ensure you have:
+
+<CardGroup cols={2}>
+  <Card title="Git" icon="git-alt">
+    Version control to clone the repository
+  </Card>
+  <Card title="Godot Engine 4.5+" icon="gamepad">
+    The game engine (download from [godotengine.org](https://godotengine.org))
+  </Card>
+</CardGroup>
+
+<Note>
+  Nyuron requires **Godot 4.5 or later**. The project is configured with `config/features=PackedStringArray("4.5", "Mobile")` in `project.godot:16`.
+</Note>
+
+## Step 1: Install Godot 4
+
+<Steps>
+  <Step title="Download Godot 4.5+">
+    Visit [godotengine.org/download](https://godotengine.org/download) and download **Godot 4.5** or later.
+    
+    <Warning>
+      Download the **standard version**, not the .NET/C# version. Nyuron uses GDScript exclusively.
+    </Warning>
+  </Step>
+  
+  <Step title="Extract and Run">
+    Extract the downloaded file and run the Godot executable. No installation is required - Godot is portable.
+    
+    On **Linux**, you may need to make it executable:
+    
+    ```bash
+    chmod +x Godot_v4.5-stable_linux.x86_64
+    ./Godot_v4.5-stable_linux.x86_64
+    ```
+  </Step>
+  
+  <Step title="Verify Installation">
+    Open Godot and check the version number in the project manager. It should show **4.5** or higher.
+  </Step>
+</Steps>
+
+## Step 2: Clone the Repository
+
+Clone the Nyuron repository to your local machine:
+
+```bash
+git clone https://github.com/your-username/nyuron.git
+cd nyuron
+```
+
+<Tip>
+  Replace `your-username` with the actual repository owner's username.
+</Tip>
+
+## Step 3: Open Project in Godot
+
+<Steps>
+  <Step title="Launch Godot Project Manager">
+    Open the Godot Engine application. You'll see the Project Manager interface.
+  </Step>
+  
+  <Step title="Import the Project">
+    Click **Import** in the project manager, then navigate to the cloned `nyuron` directory.
+    
+    Select the `project.godot` file and click **Open**.
+  </Step>
+  
+  <Step title="Import Assets">
+    Godot will scan and import all assets (sprites, sounds, scenes). This may take 1-2 minutes on first import.
+    
+    <Note>
+      The import process creates a `.godot/` directory with cached/imported assets. This directory is gitignored.
+    </Note>
+  </Step>
+  
+  <Step title="Open the Project">
+    Once import completes, select the project and click **Edit** to open it in the Godot Editor.
+  </Step>
+</Steps>
+
+## Step 4: Understanding the Project Structure
+
+Once opened, you'll see the following structure in the FileSystem dock:
+
+```
+res://
+├── minigames/               # All 6 minigames
+│   ├── turtle_run/
+│   │   ├── scenes/
+│   │   │   └── main.tscn   # Turtle runner main scene
+│   │   └── scripts/
+│   ├── worm_bucket/
+│   │   ├── Scenes/
+│   │   │   └── main.tscn   # Worm catching main scene
+│   │   └── Scripts/
+│   ├── food_catch/
+│   │   ├── scenes/
+│   │   │   └── Main.tscn   # Food catch main scene
+│   │   └── scripts/
+│   ├── memorice/
+│   │   ├── scenes/
+│   │   │   └── minijuego_memorice.tscn
+│   │   └── scripts/
+│   ├── counting_animals/
+│   │   ├── scenes/
+│   │   │   └── Main.tscn   # Counting game main scene
+│   │   └── scripts/
+│   └── nyuron_color/
+│       ├── scenes/
+│       │   └── Main.tscn   # Color matching main scene
+│       └── scripts/
+├── scenes/
+│   ├── main_menu.tscn       # Main hub (run/main_scene)
+│   └── intro.tscn           # First-time intro
+├── scripts/
+│   ├── main_menu.gd         # Menu controller
+│   └── ScoreManager.gd.gd   # Autoload singleton
+├── tienda/                   # Shop system
+├── Accesorios/               # Character customization assets
+├── TransitionBlocks.gd       # Autoload transition system
+└── project.godot             # Project configuration
+```
+
+<Tip>
+  Each minigame is **self-contained** with its own scenes, scripts, and assets. You can test any minigame independently by opening its main scene and clicking Play Scene (F6).
+</Tip>
+
+## Step 5: Verify Autoloads
+
+Nyuron uses two critical autoloaded singletons. Verify they're configured:
+
+<Steps>
+  <Step title="Open Project Settings">
+    Go to **Project → Project Settings** in the menu.
+  </Step>
+  
+  <Step title="Check Autoload Tab">
+    Click the **Autoload** tab. You should see:
+    
+    | Name | Path | Enabled |
+    |------|------|---------|
+    | `TransitionBlocks` | `res://TransitionBlocks.gd` | ✅ |
+    | `ScoreManager` | `res://scripts/ScoreManager.gd.gd` | ✅ |
+    
+    <Note>
+      These are defined in `project.godot:18-21` and loaded automatically at startup.
+    </Note>
+  </Step>
+</Steps>
+
+## Step 6: Run the Game
+
+Now you're ready to run Nyuron!
+
+### Option A: Run from Main Menu
+
+<Steps>
+  <Step title="Verify Main Scene">
+    Go to **Project → Project Settings → Application → Run**.
+    
+    Ensure **Main Scene** is set to `res://scenes/main_menu.tscn` (configured in `project.godot:14`).
+  </Step>
+  
+  <Step title="Run the Project">
+    Press **F5** or click the Play button (▶️) in the top-right corner.
+    
+    The main menu should appear with buttons for all 6 minigames.
+  </Step>
+  
+  <Step title="Select a Minigame">
+    Click any minigame button to launch it. The game will:
+    
+    1. Set the correct orientation (portrait/landscape)
+    2. Adjust viewport size (`270x480` or `480x270`)
+    3. Transition to the minigame scene
+    
+    From `scripts/main_menu.gd:204-232`:
+    
+    ```gdscript
+    func _on_turtle_pressed():
+        DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
+        get_tree().root.set_content_scale_size(Vector2i(480, 270))
+        get_tree().change_scene_to_file("res://minigames/turtle_run/scenes/main.tscn")
+    ```
+  </Step>
+</Steps>
+
+### Option B: Run a Minigame Directly
+
+You can also test individual minigames without the menu:
+
+<Steps>
+  <Step title="Open Minigame Scene">
+    In the FileSystem dock, navigate to a minigame's main scene. For example:
+    
+    `res://minigames/turtle_run/scenes/main.tscn`
+  </Step>
+  
+  <Step title="Play the Scene">
+    Press **F6** or click the Play Scene button to run just that scene.
+    
+    <Warning>
+      When running a minigame directly, you may need to manually set the correct viewport orientation for accurate testing:
+      
+      - **Portrait games**: 270x480 (worm_bucket, food_catch, memorice, nyuron_color)
+      - **Landscape games**: 480x270 (turtle_run, counting_animals)
+    </Warning>
+  </Step>
+</Steps>
+
+## Step 7: Test Core Systems
+
+Verify that the core systems are working:
+
+### Test ScoreManager
+
+Play any minigame and complete a round. Then return to the main menu and check:
+
+1. **Coins display** in the top corner should update
+2. **High scores** should persist between sessions
+3. **Progress panel** should show your scores
+
+From `scripts/ScoreManager.gd.gd:65-77`:
+
+```gdscript
+func save_high_score(game_name: String, new_score: int) -> bool:
+    if not high_scores.has(game_name):
+        print("Error: Juego '%s' no registrado" % game_name)
+        return false
+
+    if new_score > high_scores[game_name]:
+        high_scores[game_name] = new_score
+        save_to_file()
+        print("Nuevo récord en %s: %d" % [game_name, new_score])
+        return true
+```
+
+<Tip>
+  High scores are saved to `user://high_scores.cfg` (platform-specific location). On Linux: `~/.local/share/godot/app_userdata/nyuron/`
+</Tip>
+
+### Test Transitions
+
+Watch for the spiral block transition effect when moving between scenes. This is handled by the `TransitionBlocks` autoload:
+
+```gdscript
+# From TransitionBlocks.gd:54-70
+func wipe_to(scene_path: String, duration := 0.1):
+    visible = true
+    var delay_per_block := 0.004
+    for i in range(blocks.size()):
+        var idx = block_order[i]
+        var block = blocks[idx]
+        block.visible = true
+        # ... creates spiral wipe effect
+```
+
+## Mobile Testing (Optional)
+
+To test on an actual mobile device:
+
+<Steps>
+  <Step title="Set Up Export Templates">
+    Go to **Editor → Manage Export Templates** and download the Android/iOS templates.
+  </Step>
+  
+  <Step title="Configure Export Preset">
+    Go to **Project → Export** and create a new Android or iOS preset.
+    
+    Configure signing keys and permissions as needed.
+  </Step>
+  
+  <Step title="Export and Deploy">
+    Click **Export Project** and install the APK/IPA on your device.
+    
+    <Note>
+      The game is optimized for mobile with touch controls, portrait/landscape switching, and the mobile renderer (`project.godot:43`).
+    </Note>
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Error: Script does not inherit from Node">
+    This usually means a script file is missing or has syntax errors. Check the Output panel for the specific file path and verify it exists.
+  </Accordion>
+  
+  <Accordion title="Minigame displays at wrong resolution">
+    Ensure you're setting the viewport size before changing scenes:
+    
+    ```gdscript
+    get_tree().root.set_content_scale_size(Vector2i(width, height))
+    ```
+  </Accordion>
+  
+  <Accordion title="Autoloads not found">
+    Verify in **Project Settings → Autoload** that:
+    - `TransitionBlocks` points to `res://TransitionBlocks.gd`
+    - `ScoreManager` points to `res://scripts/ScoreManager.gd.gd`
+    
+    Both should have the asterisk (*) indicating they're enabled.
+  </Accordion>
+  
+  <Accordion title="Assets not loading / missing textures">
+    Close the project and delete the `.godot/imported/` folder, then reopen the project to force a full reimport.
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+Now that Nyuron is running, explore the codebase:
+
+<CardGroup cols={2}>
+  <Card title="Architecture Overview" icon="diagram-project" href="/overview">
+    Learn about core systems and project structure
+  </Card>
+  <Card title="Minigames Deep Dive" icon="gamepad" href="/minigames/overview">
+    Understand each minigame's mechanics and code
+  </Card>
+  <Card title="ScoreManager API" icon="database" href="/api/score-manager">
+    Work with the global state management system
+  </Card>
+  <Card title="Creating New Minigames" icon="plus" href="/development/creating-minigame">
+    Add your own minigame to the ecosystem
+  </Card>
+</CardGroup>
+
+<Tip>
+  **Pro tip:** Use `F6` to test individual minigame scenes during development, and `F5` to test the full game flow from the main menu.
+</Tip>

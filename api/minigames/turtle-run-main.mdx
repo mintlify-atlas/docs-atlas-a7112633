@@ -1,0 +1,314 @@
+---
+title: "Turtle Run Main Script"
+description: "Main controller script for the Turtle Run endless runner minigame"
+---
+
+## Overview
+
+The Turtle Run main script (`Main.gd`) manages the core gameplay loop for the endless runner minigame where players control a turtle avoiding obstacles and collecting bonuses. It handles spawning, scrolling, scoring, difficulty progression, and pause/resume functionality.
+
+**Script Path:** `minigames/turtle_run/scripts/Main.gd`
+
+**Extends:** `Node2D`
+
+## Signals
+
+<ParamField path="back_to_menu" type="signal">
+  Emitted when the player wants to return to the main menu.
+</ParamField>
+
+## Exported Variables
+
+<ParamField path="scroll_speed" type="float" default="200.0">
+  Base scrolling speed of the parallax background in pixels per second.
+</ParamField>
+
+<ParamField path="floating_text_scene" type="PackedScene">
+  Scene resource for floating text effects shown when collecting bonuses.
+</ParamField>
+
+<ParamField path="obstacle_scene" type="PackedScene">
+  Scene resource for obstacles that the player must avoid.
+</ParamField>
+
+<ParamField path="bonus_scene" type="PackedScene">
+  Scene resource for bonus items that award points.
+</ParamField>
+
+<ParamField path="lanes" type="Array[float]" default="[100.0, 160.0, 220.0]">
+  Y-coordinates for the three vertical lanes where obstacles and bonuses spawn.
+</ParamField>
+
+## Node References
+
+### UI Nodes
+
+```gdscript
+@onready var parallax := $ParallaxBackground
+@onready var spawn_timer := $SpawnTimer
+@onready var score_label := $UI/Label
+@onready var panel: Control = $UI/GameOverPanel
+@onready var backButton: Button = $UI/backButton
+@onready var intro_panel := $intro_panel
+```
+
+### Container Nodes
+
+```gdscript
+@onready var obstacle_container := $ObstacleContainer
+@onready var bonus_container := $BonusContainer
+```
+
+### Audio Nodes
+
+```gdscript
+@onready var sfx_bonus := $AudioBonus
+@onready var sfx_hit := $AudioHit
+```
+
+## State Variables
+
+<ParamField path="score" type="float" default="0.0">
+  Current player score. Increases continuously based on time survived and speed multiplier.
+</ParamField>
+
+<ParamField path="speed_multiplier" type="float" default="1.0">
+  Difficulty multiplier that increases every 6 seconds, affecting scroll speed and score rate.
+</ParamField>
+
+<ParamField path="is_paused" type="bool" default="false">
+  Whether the game is currently paused.
+</ParamField>
+
+<ParamField path="is_intro" type="bool" default="true">
+  Whether the intro panel is currently displayed (game not started).
+</ParamField>
+
+<ParamField path="last_coins_gained" type="int" default="0">
+  Tracks coins earned in the last game session for display on game over screen.
+</ParamField>
+
+## Core Functions
+
+### Initialization
+
+<ParamField path="_ready" type="void">
+  Initializes UI, connects signals, sets up intro panel, and configures process modes for pause functionality.
+  
+  **Key Actions:**
+  - Sets up game over panel and button connections
+  - Adds node to "turtle_game" group
+  - Configures spawn timer (starts stopped until intro completes)
+  - Disables turtle processing until game starts
+</ParamField>
+
+### Game Loop
+
+<ParamField path="_process" type="void">
+  Main game loop that runs every frame.
+  
+  **Parameters:**
+  - `delta` (float): Time elapsed since last frame in seconds
+  
+  **Functionality:**
+  - Updates parallax scrolling based on speed multiplier
+  - Increases score continuously (delta * 10 * speed_multiplier)
+  - Updates speed multiplier every 6 seconds (multiplies by 1.1)
+  - Updates turtle animation speed to match game speed
+  - Skips processing if paused or in intro state
+</ParamField>
+
+### Spawning System
+
+<ParamField path="_on_SpawnTimer_timeout" type="void">
+  Called when spawn timer expires. Spawns either an obstacle (90% chance) or bonus (10% chance) in a random lane.
+  
+  **Logic:**
+  - Randomizes next spawn interval between 0.5-1.5 seconds
+  - Avoids spawning in the same lane twice in a row
+  - Uses `randf() < 0.9` to determine obstacle vs bonus
+</ParamField>
+
+<ParamField path="spawn_obstacle" type="void">
+  Instantiates an obstacle at the specified Y position on the right edge of the screen.
+  
+  **Parameters:**
+  - `y_pos` (float): Y-coordinate for the obstacle (typically from lanes array)
+  
+  **Position:** `Vector2(viewport_width + 50, y_pos)`
+</ParamField>
+
+<ParamField path="spawn_bonus" type="void">
+  Instantiates a bonus item at the specified Y position on the right edge of the screen.
+  
+  **Parameters:**
+  - `y_pos` (float): Y-coordinate for the bonus (typically from lanes array)
+  
+  **Position:** `Vector2(viewport_width + 50, y_pos)`
+</ParamField>
+
+### Scoring
+
+<ParamField path="add_score_bonus" type="void">
+  Adds bonus points to the current score.
+  
+  **Parameters:**
+  - `amount` (int): Points to add
+</ParamField>
+
+### Game Over
+
+<ParamField path="game_over" type="void">
+  Handles game over state when turtle hits an obstacle.
+  
+  **Flow:**
+  1. Stops spawn timer and scrolling
+  2. Disables processing for all obstacles, bonuses, and turtle
+  3. Plays hit sound effect
+  4. Waits 0.8 seconds
+  5. Saves high score to ScoreManager ("turtle_runner" key)
+  6. Calculates and awards coins (score * 0.1)
+  7. Shows game over panel
+</ParamField>
+
+<ParamField path="_show_game_over" type="void">
+  Displays the game over panel with final score and coins earned.
+</ParamField>
+
+### Pause System
+
+<ParamField path="pause_game" type="void">
+  Pauses the game.
+  
+  **Actions:**
+  - Sets `is_paused = true`
+  - Pauses spawn timer
+  - Stores current parallax offset
+  - Disables turtle processing and animation
+  - Pauses all obstacles and bonuses
+  - Pauses audio streams
+  - Shows pause panel
+</ParamField>
+
+<ParamField path="resume_game" type="void">
+  Resumes the game from paused state.
+  
+  **Actions:**
+  - Sets `is_paused = false`
+  - Resumes spawn timer
+  - Re-enables turtle processing and animation
+  - Resumes all obstacles and bonuses
+  - Resumes audio streams
+  - Hides pause panel
+</ParamField>
+
+<ParamField path="pause_all_obstacles" type="void">
+  Helper function to pause/resume all obstacles.
+  
+  **Parameters:**
+  - `pause` (bool): True to pause, false to resume
+  
+  **Effect:** Sets process_mode and animation speed_scale for all children in obstacle_container
+</ParamField>
+
+<ParamField path="pause_all_bonus" type="void">
+  Helper function to pause/resume all bonus items.
+  
+  **Parameters:**
+  - `pause` (bool): True to pause, false to resume
+  
+  **Effect:** Sets process_mode and animation speed_scale for all children in bonus_container
+</ParamField>
+
+### Audio & Visual Effects
+
+<ParamField path="show_floating_text" type="void">
+  Displays floating text effect at a position.
+  
+  **Parameters:**
+  - `pos` (Vector2): World position for the text
+  - `text` (String): Text to display (default: "+50")
+  - `color` (Color): Text color (default: yellow)
+</ParamField>
+
+<ParamField path="play_bonus_sound" type="void">
+  Plays the bonus collection sound effect.
+</ParamField>
+
+<ParamField path="play_hit_sound" type="void">
+  Plays the hit/collision sound effect.
+</ParamField>
+
+### Navigation
+
+<ParamField path="_on_back_pressed" type="void">
+  Handles back button press. Resets screen orientation to portrait and returns to main menu.
+</ParamField>
+
+<ParamField path="_on_retry_pressed" type="void">
+  Reloads the current scene to restart the game.
+</ParamField>
+
+<ParamField path="_on_backButton_pressed" type="void">
+  Toggles pause state when the in-game back button is pressed.
+</ParamField>
+
+## ScoreManager Integration
+
+The script integrates with the global `ScoreManager` singleton:
+
+```gdscript
+var score_manager = get_node("/root/ScoreManager")
+if score_manager:
+    score_manager.save_high_score("turtle_runner", final_score)
+    score_manager.add_coins(coins_earned)
+```
+
+**Game Key:** `"turtle_runner"`
+
+**Coin Conversion:** Final score × 0.1
+
+## Common Patterns
+
+### Difficulty Progression
+
+The game increases difficulty by incrementing `speed_multiplier` by 10% every 6 seconds:
+
+```gdscript
+elapsed_time += delta
+if elapsed_time >= speed_increase_interval:
+    elapsed_time = 0
+    speed_multiplier *= 1.1
+```
+
+### Process Mode Management
+
+UI elements that need to remain interactive during pause use `PROCESS_MODE_ALWAYS`:
+
+```gdscript
+panel.process_mode = Node.PROCESS_MODE_ALWAYS
+back_btn.process_mode = Node.PROCESS_MODE_ALWAYS
+backButton.process_mode = Node.PROCESS_MODE_ALWAYS
+```
+
+## Usage Example
+
+Typical scene structure:
+
+```
+Main (Node2D) - This script
+├── ParallaxBackground
+├── Turtle
+├── ObstacleContainer (Node2D)
+├── BonusContainer (Node2D)
+├── SpawnTimer (Timer)
+├── UI (CanvasLayer)
+│   ├── Label (score display)
+│   ├── GameOverPanel
+│   └── backButton
+└── intro_panel
+```
+
+<Note>
+  The script checks `is_paused` or `is_intro` at the start of most functions to prevent actions during paused or intro states.
+</Note>

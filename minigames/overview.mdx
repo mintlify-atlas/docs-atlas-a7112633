@@ -1,0 +1,80 @@
+---
+title: "Minigames Overview"
+description: "Educational minigames designed to develop cognitive skills in children"
+---
+
+Nyuron includes six educational minigames, each designed to develop specific cognitive skills through engaging gameplay. All minigames feature dynamic difficulty progression, score tracking, and coin rewards.
+
+## Available Minigames
+
+<CardGroup cols={2}>
+  <Card title="Turtle Run" icon="turtle" href="/minigames/turtle-run">
+    **Focus**: Reaction time & spatial awareness
+    
+    Navigate a turtle through 3 lanes while avoiding obstacles and collecting bonuses
+  </Card>
+
+  <Card title="Food Catch" icon="fish" href="/minigames/food-catch">
+    **Focus**: Hand-eye coordination & decision making
+    
+    Catch healthy fish while avoiding trash items
+  </Card>
+
+  <Card title="Counting Animals" icon="hashtag" href="/minigames/counting-animals">
+    **Focus**: Counting & number recognition
+    
+    Count multiple types of animals swimming across the screen
+  </Card>
+
+  <Card title="Memorice" icon="brain" href="/minigames/memorice">
+    **Focus**: Memory & pattern recognition
+    
+    Match pairs of items hidden inside clams
+  </Card>
+
+  <Card title="Nyuron Color" icon="palette" href="/minigames/nyuron-color">
+    **Focus**: Working memory & sequence recall
+    
+    Memorize and replicate increasingly long color sequences
+  </Card>
+
+  <Card title="Worm Bucket" icon="bucket" href="/minigames/worm-bucket">
+    **Focus**: Timing & visual tracking
+    
+    Catch worms in a bucket while avoiding bad ones
+  </Card>
+</CardGroup>
+
+## Common Features
+
+All minigames share these features:
+
+- **Progressive Difficulty**: Games get harder as players improve
+- **Score System**: Points based on performance and accuracy
+- **Coin Rewards**: Earned coins can be used in the main game
+- **High Score Tracking**: Persistent leaderboards via ScoreManager
+- **Pause/Resume**: Full game state preservation
+- **Touch & Mouse Support**: Works on mobile and desktop
+
+## Cognitive Development
+
+Each minigame targets specific developmental areas:
+
+| Game | Primary Skills | Secondary Skills |
+|------|----------------|------------------|
+| Turtle Run | Reaction time, spatial awareness | Decision making, sustained attention |
+| Food Catch | Hand-eye coordination | Visual discrimination, categorization |
+| Counting Animals | Numerical cognition | Working memory, attention to detail |
+| Memorice | Short-term memory | Visual recognition, strategy |
+| Nyuron Color | Working memory | Sequential processing, pattern recognition |
+| Worm Bucket | Timing, visual tracking | Motor control, selective attention |
+
+## Technical Architecture
+
+All minigames are built using:
+
+- **Engine**: Godot 4 with GDScript
+- **Scene Structure**: Node2D-based with CanvasLayer UI
+- **Audio**: Dynamic sound effects with pitch variation
+- **State Management**: Pause system with process mode control
+- **Score Integration**: Singleton ScoreManager for persistence

@@ -1,97 +1,229 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Welcome to Nyuron"
+description: "Educational mobile game designed to enhance cognitive skills in children through interactive, engaging minigames"
+mode: "custom"
 ---
 
-## Setting up
+<div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#4A90E2] via-[#5B9DE8] to-[#7CB8F7] dark:from-[#2E5F9E] dark:via-[#3D76B8] dark:to-[#4A90E2] py-20">
+  <div className="max-w-6xl mx-auto px-6 relative z-10">
+    <div className="grid lg:grid-cols-12 gap-8 items-center">
+      <div className="lg:col-span-7">
+        <h1 className="text-5xl lg:text-6xl font-bold text-white mb-6">
+          Welcome to Nyuron Documentation
+        </h1>
+        <p className="text-xl text-white/90 mb-8 max-w-2xl">
+          Discover how Nyuron uses interactive minigames to develop cognitive skills in children through play-based learning.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <a 
+            href="/introduction" 
+            className="inline-flex items-center px-6 py-3 rounded-lg bg-white text-[#4A90E2] font-semibold hover:bg-gray-50 transition-colors"
+          >
+            Get Started
+          </a>
+          <a 
+            href="/overview" 
+            className="inline-flex items-center px-6 py-3 rounded-lg border-2 border-white/30 bg-white/10 text-white font-semibold hover:bg-white/20 transition-colors"
+          >
+            Explore Overview
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-Get your documentation site up and running in minutes.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Quick Start</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Get started with Nyuron in just a few steps</p>
+  
+  <Steps>
+    <Step title="Download and Install">
+      Clone the repository and open the project in Godot Engine 4.x.
+      
+      ```bash
+      git clone https://github.com/khittua/Nyuron.git
+      cd Nyuron
+      ```
+      
+      <Note>Requires Godot Engine 4.x or later. The project is configured for mobile deployment.</Note>
+    </Step>
+    
+    <Step title="Explore the Project Structure">
+      Nyuron is organized into modular minigames, each in its own directory:
+      
+      - `minigames/` - Six interactive cognitive training games
+      - `scripts/` - Core game systems (ScoreManager, main menu)
+      - `tienda/` - Character customization shop
+      - `scenes/` - Shared UI components
+    </Step>
+    
+    <Step title="Run a Minigame">
+      Open any minigame scene in Godot and press F5 to play:
+      
+      - `minigames/turtle_run/scenes/main.tscn` - Endless runner
+      - `minigames/food_catch/scenes/Main.tscn` - Catching game
+      - `minigames/memorice/scenes/minijuego_memorice.tscn` - Memory matching
+      
+      Each minigame includes intro panels, progressive difficulty, and score tracking.
+    </Step>
+    
+    <Step title="Customize and Extend">
+      Create new minigames using the established patterns:
+      
+      ```gdscript
+      # Save high scores
+      ScoreManager.save_high_score("my_game", score)
+      
+      # Award coins
+      ScoreManager.add_coins(coins_earned)
+      ```
+      
+      See the [Creating a Minigame](/development/creating-minigame) guide for details.
+    </Step>
+  </Steps>
+</div>
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Explore by Topic</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Learn about Nyuron's core features and systems</p>
+  
+  <CardGroup cols={3}>
     <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+      title="Educational Foundation"
+      icon="graduation-cap"
+      href="/concepts/educational-foundation"
+    >
+      Learn about the Piaget and Vygotsky theories that guide Nyuron's design.
+    </Card>
+    <Card
+      title="Minigames"
+      icon="gamepad"
+      href="/minigames/overview"
+    >
+      Explore the six cognitive-training minigames included in Nyuron.
+    </Card>
+    <Card
+      title="Progression System"
+      icon="chart-line"
+      href="/concepts/progression-system"
+    >
+      Understand how difficulty scales and rewards are earned.
+    </Card>
+    <Card
+      title="Score Manager"
+      icon="trophy"
+      href="/systems/score-manager"
+    >
+      Track high scores, manage coins, and persist player data.
+    </Card>
+    <Card
+      title="Shop & Customization"
+      icon="store"
+      href="/systems/shop-customization"
+    >
+      Allow players to unlock and equip character customizations.
+    </Card>
+    <Card
+      title="API Reference"
+      icon="code"
+      href="/api/score-manager"
+    >
+      Dive into the GDScript API for core game systems.
+    </Card>
+  </CardGroup>
+</div>
 
-## Create beautiful pages
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Featured Minigames</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Six unique games designed to develop different cognitive skills</p>
+  
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <a 
+      href="/minigames/turtle-run" 
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#4A90E2] dark:hover:border-[#4A90E2] overflow-hidden transition-colors no-underline"
+    >
+      <div className="p-6 bg-white dark:bg-[#1a1d27]">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">🐢 Turtle Run</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Endless runner that develops quick decision-making and reaction speed.
+        </p>
+        <div className="flex items-center text-sm text-gray-500 dark:text-gray-500 group-hover:text-[#4A90E2] dark:group-hover:text-[#4A90E2] transition-colors">
+          Learn more
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+    
+    <a 
+      href="/minigames/memorice" 
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#4A90E2] dark:hover:border-[#4A90E2] overflow-hidden transition-colors no-underline"
+    >
+      <div className="p-6 bg-white dark:bg-[#1a1d27]">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">🐚 Memorice</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Memory matching game that enhances short-term memory and pattern recognition.
+        </p>
+        <div className="flex items-center text-sm text-gray-500 dark:text-gray-500 group-hover:text-[#4A90E2] dark:group-hover:text-[#4A90E2] transition-colors">
+          Learn more
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+    
+    <a 
+      href="/minigames/counting-animals" 
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#4A90E2] dark:hover:border-[#4A90E2] overflow-hidden transition-colors no-underline"
+    >
+      <div className="p-6 bg-white dark:bg-[#1a1d27]">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">🦭 Counting Animals</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Counting game that builds numerical reasoning and attention to detail.
+        </p>
+        <div className="flex items-center text-sm text-gray-500 dark:text-gray-500 group-hover:text-[#4A90E2] dark:group-hover:text-[#4A90E2] transition-colors">
+          Learn more
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+    
+    <a 
+      href="/minigames/food-catch" 
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#4A90E2] dark:hover:border-[#4A90E2] overflow-hidden transition-colors no-underline"
+    >
+      <div className="p-6 bg-white dark:bg-[#1a1d27]">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">🍤 Food Catch</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Catching game that improves hand-eye coordination and categorization skills.
+        </p>
+        <div className="flex items-center text-sm text-gray-500 dark:text-gray-500 group-hover:text-[#4A90E2] dark:group-hover:text-[#4A90E2] transition-colors">
+          Learn more
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
 
-Everything you need to create world-class documentation.
-
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="rounded-2xl bg-gradient-to-br from-gray-50 to-gray-100 dark:from-[#1a1d27] dark:to-[#242838] border border-gray-200 dark:border-[#27272a] p-8">
+    <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-3">Ready to start building?</h2>
+    <p className="text-base text-gray-600 dark:text-gray-400 mb-6">
+      Dive into the documentation and learn how to customize or extend Nyuron for your needs.
+    </p>
+    <a 
+      href="/installation" 
+      className="inline-flex items-center px-6 py-3 rounded-lg bg-[#4A90E2] text-white font-semibold hover:bg-[#3D76B8] transition-colors"
+    >
+      View Installation Guide
+    </a>
+  </div>
+</div>

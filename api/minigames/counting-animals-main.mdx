@@ -1,0 +1,396 @@
+---
+title: "Counting Animals Main Script"
+description: "Main controller script for the Counting Animals educational minigame"
+---
+
+## Overview
+
+The Counting Animals main script (`main.gd`) manages an educational counting game where players watch animals spawn on screen, then answer how many they saw. Features progressive difficulty, multiple animal types per round, and score-based progression.
+
+**Script Path:** `minigames/counting_animals/scripts/main.gd`
+
+**Extends:** `Node2D`
+
+## Signals
+
+<ParamField path="finished_moving" type="signal">
+  Emitted when animal movement animations complete.
+</ParamField>
+
+## Node References
+
+### UI Components
+
+```gdscript
+@onready var instruction_label = $CanvasLayer/instruction_label
+@onready var number_buttons = $CanvasLayer/number_buttons
+@onready var animal_preview = $CanvasLayer/AnimalPreview
+@onready var animal_container = $CanvasLayer/animal_container
+@onready var score_label = $CanvasLayer/score_label
+@onready var intro_panel = $CanvasLayer/intro_panel
+```
+
+### Game Over Panel
+
+```gdscript
+@onready var panel: Panel = $CanvasLayer/GameOverPanel
+@onready var title: Label = $CanvasLayer/GameOverPanel/Title
+@onready var points_label: Label = $CanvasLayer/GameOverPanel/Score
+@onready var back_btn: TextureButton = $CanvasLayer/GameOverPanel/Buttons/BackButton
+@onready var retry_btn: TextureButton = $CanvasLayer/GameOverPanel/Buttons/RetryButton
+@onready var backButton: Button = $CanvasLayer/backButton
+```
+
+### Game Logic
+
+```gdscript
+@onready var spawner = $AnimalSpawner
+```
+
+## State Variables
+
+<ParamField path="score" type="int" default="0">
+  Current player score. Increases based on difficulty level and rounds completed.
+</ParamField>
+
+<ParamField path="difficulty_level" type="int" default="1">
+  Current difficulty (1-3). Determines how many different animal types spawn per round.
+</ParamField>
+
+<ParamField path="rounds_completed" type="int" default="0">
+  Number of rounds completed at current difficulty level. Used for progression.
+</ParamField>
+
+<ParamField path="correct_streak" type="int" default="0">
+  Consecutive correct answers. Used for alternate difficulty progression.
+</ParamField>
+
+<ParamField path="current_targets" type="Array" default="[]">
+  Array of animal type IDs to count in the current round.
+</ParamField>
+
+<ParamField path="correct_count" type="int" default="0">
+  The correct answer for the current round (total animals of target types).
+</ParamField>
+
+<ParamField path="counting" type="bool" default="false">
+  Whether animals are currently being counted (spawning phase active).
+</ParamField>
+
+<ParamField path="is_paused" type="bool" default="false">
+  Whether the game is currently paused.
+</ParamField>
+
+<ParamField path="last_coins_gained" type="int" default="0">
+  Coins earned in current session for game over display.
+</ParamField>
+
+## Animal Type Mapping
+
+```gdscript
+var animal_names := {
+    "foca": "focas",
+    "nyuron_azul": "Nyuron Azules",
+    "nyuron_lengua": "Nyuron con lengua",
+    "nyuron_soda": "Nyuron Soda",
+    "tortuguita": "Tortuguitas",
+    "tortuguita_estrella": "Tortuguitas Estrella"
+}
+```
+
+## Core Functions
+
+### Initialization
+
+<ParamField path="_ready" type="void">
+  Initializes game state and UI.
+  
+  **Key Actions:**
+  - Sets process_mode to ALWAYS for pause functionality
+  - Sets up number button connections
+  - Connects spawner signals
+  - Adds animal_preview to "AnimalPreviewGroup"
+  - Shows intro panel
+  - Configures UI visibility
+</ParamField>
+
+<ParamField path="setup_number_buttons" type="void">
+  Connects press signals for numbered answer buttons (btn1-btn10).
+  
+  **Logic:** Extracts number from button name ("btn1" → 1) and binds to _on_number_pressed
+</ParamField>
+
+### Round Management
+
+<ParamField path="start_round" type="void">
+  Begins a new counting round.
+  
+  **Flow:**
+  1. Clear current targets
+  2. Determine number of animal types based on difficulty (1-3)
+  3. Select random animal types from spawner's available animals
+  4. Show instruction with target animal images (4 seconds)
+  5. Display "¡Empieza!" message (1.5 seconds)
+  6. Start spawner with first target type
+  7. Wait for spawn_finished signal
+</ParamField>
+
+<ParamField path="_on_spawn_finished" type="void">
+  Called when spawner finishes spawning animals.
+  
+  **Actions:**
+  1. Set counting = false
+  2. Wait 1 second
+  3. Calculate correct_count by summing counts for all target types
+  4. Show answer choices (number buttons)
+</ParamField>
+
+### Display Functions
+
+<ParamField path="show_instruction" type="void">
+  Displays which animal(s) to count.
+  
+  **Parameters:**
+  - `animal_type_or_types` (String or Array): Animal type ID(s) to display
+  
+  **Behavior:**
+  - Sets instruction text to "Animal/es a contar:"
+  - Clears and populates animal_container with TextureRect nodes
+  - Each animal gets 64×64 texture preview
+  - Shows animal_container
+</ParamField>
+
+<ParamField path="_get_texture_for_animal" type="Texture2D">
+  Returns the preview texture for a given animal type.
+  
+  **Parameters:**
+  - `t` (String): Animal type ID
+  
+  **Returns:** Loaded Texture2D from presentation assets, or null if unknown type
+  
+  **Paths:** `res://minigames/counting_animals/assets/Presentacion/c{AnimalName}.png`
+</ParamField>
+
+<ParamField path="show_answer_choices" type="void">
+  Shows number buttons for player to select their answer.
+  
+  **Sets instruction:** "¿Cuántas viste en total?"
+</ParamField>
+
+### Answer Handling
+
+<ParamField path="_on_number_pressed" type="void">
+  Processes player's answer.
+  
+  **Parameters:**
+  - `num_str` (String): The number selected ("1" through "10")
+  
+  **Correct Answer:**
+  1. Increment correct_streak and rounds_completed
+  2. Show "¡Correcto! Eran {n} en total." message
+  3. Add score based on difficulty
+  4. Check difficulty progression
+  5. Wait 2 seconds
+  6. Start next round
+  
+  **Incorrect Answer:**
+  1. Show "Fallaste eran {n} en total." message
+  2. Wait 2 seconds
+  3. Trigger game over
+</ParamField>
+
+### Scoring System
+
+<ParamField path="add_score" type="void">
+  Adds points based on difficulty level and rounds completed.
+  
+  **Point Formula:**
+  - **Level 1:** 10 + ((rounds_completed - 1) × 5)
+  - **Level 2:** 40 + ((rounds_completed - 1) × 20)
+  - **Level 3:** 150 + ((rounds_completed - 1) × 30)
+  
+  **Updates:** score_label with "Puntaje: {score}"
+</ParamField>
+
+### Difficulty Progression
+
+<ParamField path="check_difficulty_progression" type="void">
+  Checks if player should advance to next difficulty level.
+  
+  **Progression Rules:**
+  - **Level 1 → 2:** After 3 rounds completed
+  - **Level 2 → 3:** After 5 rounds completed
+  
+  **On Advancement:**
+  - Resets rounds_completed to 0
+  - Shows transition message
+  - Increases number of animal types per round
+</ParamField>
+
+<ParamField path="show_transition_message" type="void">
+  Displays a temporary difficulty advancement message.
+  
+  **Parameters:**
+  - `text` (String): Message to display
+  
+  **Duration:** 2.5 seconds
+</ParamField>
+
+### Pause System
+
+<ParamField path="pause_game" type="void">
+  Pauses the game.
+  
+  **Actions:**
+  - Disables spawner processing
+  - Calls spawner.pause() if available
+  - Pauses all spawned animals
+  - Disables UI element processing
+  - Shows pause panel
+  - Hides animal preview and instruction
+</ParamField>
+
+<ParamField path="resume_game" type="void">
+  Resumes from pause.
+  
+  **Actions:**
+  - Re-enables spawner processing
+  - Calls spawner.resume() if available
+  - Resumes all spawned animals
+  - Re-enables UI element processing
+  - Hides pause panel
+  - Shows animal preview and instruction
+</ParamField>
+
+<ParamField path="pause_all_animals" type="void">
+  Pauses or resumes all animals in the "spawned_animals" group.
+  
+  **Parameters:**
+  - `pause` (bool): True to pause, false to resume
+  
+  **Effect:** Sets process_mode and AnimatedSprite2D speed_scale for each animal
+</ParamField>
+
+### Game Over
+
+<ParamField path="show_game_over" type="void">
+  Displays game over screen and saves progress.
+  
+  **Flow:**
+  1. Stop spawner
+  2. Set counting = false
+  3. Pause scene tree
+  4. Hide all UI elements
+  5. Clean up animal preview nodes
+  6. Save high score to ScoreManager ("counting_animals" key)
+  7. Calculate and award coins (score × 2.0)
+  8. Show game over panel with results
+</ParamField>
+
+### Navigation
+
+<ParamField path="_on_play_pressed" type="void">
+  Starts game when intro play button is pressed.
+  
+  **Animation:** Fades out intro panel over 0.8s, then shows score label and starts first round
+</ParamField>
+
+<ParamField path="_on_back_pressed" type="void">
+  Returns to main menu.
+  
+  **Actions:**
+  - Unpauses tree
+  - Resets is_paused flag
+  - Resets screen orientation to portrait
+  - Changes to main menu scene
+</ParamField>
+
+<ParamField path="_on_retry_pressed" type="void">
+  Restarts the game by reloading the scene.
+</ParamField>
+
+<ParamField path="_on_backButton_pressed" type="void">
+  Toggles pause state.
+</ParamField>
+
+## ScoreManager Integration
+
+```gdscript
+var score_manager = get_node("/root/ScoreManager")
+if score_manager:
+    score_manager.save_high_score("counting_animals", final_score)
+    score_manager.add_coins(coins_earned)
+```
+
+**Game Key:** `"counting_animals"`
+
+**Coin Conversion:** Final score × 2.0
+
+## Integration with AnimalSpawner
+
+The script relies on an `AnimalSpawner` node with these capabilities:
+
+<ParamField path="spawner.animals" type="Array[PackedScene]">
+  Array of available animal scenes. Script instantiates them to read type_id.
+</ParamField>
+
+<ParamField path="spawner.start_spawning" type="void">
+  Begins spawning animals of specified type.
+  
+  **Parameters:**
+  - `type_id` (String): Animal type to spawn
+</ParamField>
+
+<ParamField path="spawner.stop_spawning" type="void">
+  Stops the spawning process.
+</ParamField>
+
+<ParamField path="spawner.get_correct_count_for" type="int">
+  Returns the number of animals of specified type that were spawned.
+  
+  **Parameters:**
+  - `type_id` (String): Animal type (lowercase)
+  
+  **Returns:** Count of that animal type
+</ParamField>
+
+<ParamField path="spawner.spawn_finished" type="signal">
+  Emitted when spawning phase completes.
+</ParamField>
+
+## Common Patterns
+
+### Progressive Difficulty
+
+Difficulty increases both number of animal types and points per round:
+
+```gdscript
+var num_types = clamp(difficulty_level, 1, 3)
+current_targets = all_types.slice(0, num_types)
+```
+
+### Multi-Type Counting
+
+Player must count total across multiple animal types:
+
+```gdscript
+for t in current_targets:
+    correct_count += spawner.get_correct_count_for(t.to_lower())
+```
+
+### Answer Button Setup
+
+Buttons are named "btn1" through "btn10" for easy extraction:
+
+```gdscript
+var num = int(btn.name.replace("btn", ""))
+btn.pressed.connect(_on_number_pressed.bind(str(num)))
+```
+
+<Note>
+  The game uses `process_mode = PROCESS_MODE_ALWAYS` on main node and CanvasLayer to allow pause menu interaction while game is paused.
+</Note>
+
+<Warning>
+  Animals must have a `type_id` variable to be properly identified and counted. Spawner must track counts per type.
+</Warning>

@@ -1,0 +1,289 @@
+---
+title: "Game Architecture"
+description: "Understand Nyuron's modular minigame architecture, shared core systems, and scene organization"
+keywords: ["architecture", "godot", "scene structure", "autoload", "modular design", "minigames"]
+icon: "sitemap"
+---
+
+Nyuron is built as an ecosystem of independent minigames connected through shared systems. This modular architecture enables easy maintenance, testing, and expansion without breaking existing functionality.
+
+## Architecture Overview
+
+The game follows a **modular scene-based architecture** where each minigame operates as an independent, self-contained unit that interfaces with global systems.
+
+<CardGroup cols={2}>
+  <Card title="Modular Minigames" icon="puzzle-piece">
+    Each minigame has its own scene, scripts, and assets
+  </Card>
+  <Card title="Shared Core Systems" icon="gears">
+    Global autoload singletons manage scores, coins, and inventory
+  </Card>
+  <Card title="Consistent UI" icon="window">
+    Standardized HUD, panels, and transition screens across all games
+  </Card>
+  <Card title="Central Menu" icon="house">
+    Main menu serves as the navigation hub for all minigames
+  </Card>
+</CardGroup>
+
+## Project Structure
+
+Nyuron organizes code and assets to maximize reusability and maintainability:
+
+```
+nyuron/
+├── scenes/
+│   └── main_menu.tscn              # Central navigation hub
+├── scripts/
+│   └── ScoreManager.gd.gd          # Autoload singleton
+├── minigames/
+│   ├── counting_animals/
+│   │   ├── main.tscn               # Minigame scene
+│   │   ├── scripts/
+│   │   │   └── main.gd             # Main controller
+│   │   └── assets/                 # Game-specific assets
+│   ├── food_catch/
+│   │   ├── main.tscn
+│   │   ├── main.gd
+│   │   └── assets/
+│   └── [other minigames]/
+└── resources/                       # Shared resources
+    ├── sprites/
+    ├── sounds/
+    └── music/
+```
+
+<Info>
+The priority is that each minigame is **modular**: you can maintain, iterate, and test it without breaking the rest of the system.
+</Info>
+
+## Core Systems
+
+### ScoreManager Autoload
+
+The `ScoreManager` autoload singleton (`scripts/ScoreManager.gd.gd`) provides global access to player progression data across all minigames.
+
+**Key responsibilities:**
+
+- High score tracking per minigame
+- Coin/currency management
+- Inventory and equipment system
+- Persistent save/load functionality
+
+<CodeGroup>
+
+```gdscript Save high score
+# From counting_animals/scripts/main.gd:376
+var score_manager = get_node("/root/ScoreManager")
+if score_manager:
+    score_manager.save_high_score("counting_animals", final_score)
+```
+
+```gdscript Award coins
+# From food_catch/main.gd:215
+var coins_earned = int(final_score * 0.1)
+if coins_earned > 0 and score_manager:
+    score_manager.add_coins(coins_earned)
+    print("Ganaste:", coins_earned, "monedas")
+```
+
+```gdscript Get high score
+# From ScoreManager.gd.gd:79
+func get_high_score(game_name: String) -> int:
+    return high_scores.get(game_name, 0)
+```
+
+</CodeGroup>
+
+### Registered Minigames
+
+The ScoreManager maintains a dictionary of all registered minigames:
+
+```gdscript ScoreManager.gd.gd:9
+var high_scores = {
+    "memorice": 0,
+    "turtle_runner": 0,
+    "worm_catch": 0,
+    "food_catch": 0,
+    "counting_animals": 0,
+    "nyuron_color": 0
+}
+```
+
+<Warning>
+When adding a new minigame, you must register its key in the `high_scores` dictionary in `ScoreManager.gd.gd:9` or score saving will fail.
+</Warning>
+
+### Persistent Storage
+
+Player data is saved to `user://high_scores.cfg` using Godot's `ConfigFile` system:
+
+```gdscript ScoreManager.gd.gd:104
+func save_to_file():
+    var config = ConfigFile.new()
+    config.load(SAVE_PATH)
+    
+    for game in high_scores.keys():
+        config.set_value("high_scores", game, high_scores[game])
+    
+    config.set_value("player_data", "coins", coins)
+    config.set_value("inventory", "items", inventory)
+    config.set_value("player_data", "equipped_items", equipped_items)
+    
+    var error = config.save(SAVE_PATH)
+```
+
+## Minigame Structure
+
+Every minigame follows a consistent internal structure:
+
+<Steps>
+  <Step title="Main Scene">
+    Root `Node2D` or `Node` containing all game elements
+  </Step>
+  <Step title="Main Controller Script">
+    GDScript file (`main.gd`) managing game logic, scoring, and state
+  </Step>
+  <Step title="UI Layer">
+    `CanvasLayer` with HUD elements (score, lives, buttons)
+  </Step>
+  <Step title="Game Elements">
+    Spawners, timers, player character, obstacles, collectibles
+  </Step>
+  <Step title="Intro/Game Over Panels">
+    Standardized UI panels for game start and end states
+  </Step>
+  <Step title="Audio">
+    SFX and background music specific to the minigame
+  </Step>
+</Steps>
+
+### Standard UI Components
+
+All minigames implement consistent UI elements:
+
+<Tabs>
+  <Tab title="Intro Panel">
+    ```gdscript counting_animals/main.gd:72
+    intro_panel.show()
+    play_button.pressed.connect(_on_play_pressed)
+    ```
+    
+    Shows game instructions before play begins
+  </Tab>
+  <Tab title="HUD">
+    ```gdscript food_catch/main.gd:193
+    func _update_hud() -> void:
+        score_label.text = "Puntos: %d" % score
+        lives_label.text = "Vidas: %d" % lives
+    ```
+    
+    Real-time display of score, lives, or progress
+  </Tab>
+  <Tab title="Game Over Panel">
+    ```gdscript counting_animals/main.gd:383
+    panel.visible = true
+    title.text = "¡Fin del Juego!"
+    points_label.text = "Puntaje: %d" % score
+    $CanvasLayer/GameOverPanel/CoinsEarned.text = "Monedas obtenidas: +%d" % coins
+    ```
+    
+    Shows final score, earned coins, and retry/back buttons
+  </Tab>
+  <Tab title="Pause Menu">
+    ```gdscript food_catch/main.gd:283
+    func pause_game():
+        is_paused = true
+        $SpawnTimer.paused = true
+        player.process_mode = Node.PROCESS_MODE_DISABLED
+        panel.visible = true
+    ```
+    
+    Allows pausing gameplay and returning to main menu
+  </Tab>
+</Tabs>
+
+## Navigation Flow
+
+### Main Menu to Minigame
+
+Players navigate from the main menu to individual minigames:
+
+```gdscript
+# Main menu button connection (conceptual)
+get_tree().change_scene_to_file("res://minigames/food_catch/main.tscn")
+```
+
+### Returning to Main Menu
+
+All minigames provide a back button that returns to the main menu:
+
+```gdscript food_catch/main.gd:234
+func _on_back_pressed() -> void:
+    DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
+    get_tree().root.set_content_scale_size(Vector2i(270, 480))
+    get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+```
+
+<Note>
+Screen orientation and resolution are reset when returning to the main menu to ensure consistent presentation across minigames.
+</Note>
+
+## Mobile Optimization
+
+Nyuron's architecture accounts for mobile deployment:
+
+<AccordionGroup>
+  <Accordion title="Resolution Scaling">
+    Content scale size is adjusted per minigame (e.g., `Vector2i(854, 480)` for landscape games, `Vector2i(270, 480)` for portrait)
+  </Accordion>
+  <Accordion title="Orientation Control">
+    ```gdscript
+    DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
+    ```
+    Each minigame sets its required orientation on load
+  </Accordion>
+  <Accordion title="Touch Controls">
+    ```gdscript food_catch/main.gd:375
+    func _on_touch_input(event: InputEvent, dir: float) -> void:
+        if event is InputEventScreenTouch or event is InputEventMouseButton:
+            if event.pressed:
+                player.touch_dir = dir
+    ```
+    Touch areas provide mobile-friendly input
+  </Accordion>
+  <Accordion title="Scalable UI">
+    CanvasLayers with `follow_viewport_enabled = true` ensure UI adapts to screen size
+  </Accordion>
+</AccordionGroup>
+
+## Technology Stack
+
+- **Engine:** Godot 4.x
+- **Language:** GDScript
+- **Art Style:** 2D pixel-art
+- **Scene Architecture:** Independent scenes per minigame + shared UI/HUD + controllers (timers/spawners/panels)
+- **Platform:** Mobile-first (Android/iOS) with touch controls and adaptive resolution
+
+## Benefits of This Architecture
+
+<CardGroup cols={3}>
+  <Card title="Easy Testing" icon="vial">
+    Test minigames in isolation without loading the full game
+  </Card>
+  <Card title="Parallel Development" icon="code-branch">
+    Multiple developers can work on different minigames simultaneously
+  </Card>
+  <Card title="Simple Expansion" icon="plus">
+    Add new minigames by duplicating the standard structure
+  </Card>
+  <Card title="Clear Separation" icon="layer-group">
+    Core systems and game logic are cleanly separated
+  </Card>
+  <Card title="Maintainable" icon="wrench">
+    Fix bugs or update features in one minigame without affecting others
+  </Card>
+  <Card title="Consistent UX" icon="user">
+    Shared UI patterns create familiar experience across all games
+  </Card>
+</CardGroup>
