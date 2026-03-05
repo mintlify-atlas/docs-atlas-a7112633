@@ -1,0 +1,105 @@
+{
+  "projectType": "saas",
+  "projectName": "Nyuron",
+  "projectDescription": "Educational mobile game developed in Godot 4 to enhance cognitive skills in children through interactive minigames",
+  "theme": "almond",
+  "primaryColor": "#4A90E2",
+  "lightColor": "#7CB8F7",
+  "darkColor": "#2E5F9E",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "overview",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/educational-foundation",
+              "concepts/game-architecture",
+              "concepts/progression-system"
+            ]
+          },
+          {
+            "group": "Minigames",
+            "pages": [
+              "minigames/overview",
+              "minigames/turtle-run",
+              "minigames/food-catch",
+              "minigames/counting-animals",
+              "minigames/memorice",
+              "minigames/nyuron-color",
+              "minigames/worm-bucket"
+            ]
+          },
+          {
+            "group": "Game Systems",
+            "pages": [
+              "systems/score-manager",
+              "systems/reward-system",
+              "systems/shop-customization",
+              "systems/progress-tracking"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/project-structure",
+              "development/creating-minigame",
+              "development/ui-components",
+              "development/mobile-adaptation"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core Scripts",
+            "pages": [
+              "api/score-manager",
+              "api/transition-blocks",
+              "api/main-menu"
+            ]
+          },
+          {
+            "group": "Minigame Scripts",
+            "pages": [
+              "api/minigames/turtle-run-main",
+              "api/minigames/food-catch-main",
+              "api/minigames/counting-animals-main",
+              "api/minigames/memorice-main"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Six interactive cognitive-training minigames",
+    "Progressive difficulty system based on performance",
+    "Coin and reward system with unlockable customizations",
+    "Score tracking and achievements",
+    "Educational foundation based on Piaget and Vygotsky theories",
+    "Mobile-optimized pixel-art interface",
+    "Character customization shop system"
+  ],
+  "publicApiSurface": [
+    "ScoreManager.save_high_score(game_key: String, score: int)",
+    "ScoreManager.get_high_score(game_key: String) -> int",
+    "ScoreManager.add_coins(amount: int)",
+    "ScoreManager.get_coins() -> int",
+    "ScoreManager.get_equipped_item(category: String) -> String",
+    "TransitionBlocks - Scene transition manager",
+    "main_menu.gd - Main menu controller",
+    "Minigame base structure with intro panels, pause system, and game over handlers"
+  ]
+}
