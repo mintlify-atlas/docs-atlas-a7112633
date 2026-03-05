@@ -1,0 +1,556 @@
+---
+title: "Worm Bucket Main Script"
+description: "API reference for the Worm Bucket minigame main controller script"
+---
+
+## Overview
+
+The Worm Bucket minigame is a time-based catching game where players shoot a claw to catch worms before time runs out. Bad worms cause stuns, and captured worms can escape from the bucket.
+
+**Script Path:** `minigames/worm_bucket/scripts/main.gd`
+
+**Extends:** `Node2D`
+
+## Exported Variables
+
+None - all configuration is handled through scene references and constants.
+
+## @onready Node References
+
+### UI Elements
+
+<ParamField path="ui_score" type="Label">
+  Displays current score (worms caught)
+</ParamField>
+
+<ParamField path="ui_time" type="Label">
+  Displays remaining time in seconds (formatted as "XX.XX s")
+</ParamField>
+
+<ParamField path="intro_panel" type="Control">
+  Initial instruction panel
+</ParamField>
+
+<ParamField path="intro_button" type="Button">
+  Start game button in intro panel
+</ParamField>
+
+<ParamField path="backButton" type="Button">
+  Pause button during gameplay
+</ParamField>
+
+### Game Over Panel
+
+<ParamField path="game_over_panel" type="Panel">
+  Game over/pause overlay
+</ParamField>
+
+<ParamField path="title_lbl" type="Label">
+  Panel title ("Fin del Juego" or "Pausa")
+</ParamField>
+
+<ParamField path="score_lbl" type="Label">
+  Final score in game over panel
+</ParamField>
+
+<ParamField path="back_btn" type="TextureButton">
+  Return to main menu button
+</ParamField>
+
+<ParamField path="retry_btn" type="TextureButton">
+  Restart game button
+</ParamField>
+
+### Game Objects
+
+<ParamField path="game_timer" type="Timer">
+  60-second countdown timer. Triggers `_on_game_over()` when it reaches zero.
+</ParamField>
+
+<ParamField path="escape_timer" type="Timer">
+  Periodic timer that triggers worm escapes from bucket. Fires every few seconds.
+</ParamField>
+
+<ParamField path="nyuron" type="Node">
+  The Nyuron character node with claw shooting mechanics
+</ParamField>
+
+<ParamField path="spawner" type="Node">
+  Worm spawner that emits `spawned` signal when creating new worms
+</ParamField>
+
+<ParamField path="bucket" type="Node2D">
+  The bucket where caught worms are stored
+</ParamField>
+
+<ParamField path="bucket_sprite" type="AnimatedSprite2D">
+  Animated sprite showing bucket fill states (0-5+ worms)
+</ParamField>
+
+<ParamField path="damage_border" type="ColorRect">
+  Red border overlay for visual feedback when hitting bad worms
+</ParamField>
+
+<ParamField path="damage_mat" type="ShaderMaterial">
+  Shader material for damage pulse effect
+</ParamField>
+
+### Audio
+
+<ParamField path="sfx_catch" type="AudioStreamPlayer">
+  Sound effect played when catching a worm (pitch varies 0.9-1.1)
+</ParamField>
+
+<ParamField path="sfx_fail" type="AudioStreamPlayer">
+  Sound effect played when catching a bad worm
+</ParamField>
+
+## State Variables
+
+<ParamField path="score" type="int">
+  Current score (number of worms caught). Decreases by 1 when a worm fully escapes.
+</ParamField>
+
+<ParamField path="bucket_count" type="int">
+  Number of worms currently in the bucket. Affects bucket sprite animation.
+</ParamField>
+
+<ParamField path="is_stunned" type="bool">
+  Whether player is currently stunned (from catching bad worm). Blocks input for 2 seconds.
+</ParamField>
+
+<ParamField path="is_paused" type="bool">
+  Whether game is paused
+</ParamField>
+
+<ParamField path="last_coins_gained" type="int">
+  Coins earned in current session (for game over display)
+</ParamField>
+
+<ParamField path="damage_tween" type="Tween">
+  Reference to the damage pulse animation tween
+</ParamField>
+
+## Signals
+
+<ParamField path="back_to_menu" type="signal">
+  Emitted when navigating back to main menu
+</ParamField>
+
+## Core Functions
+
+### Game Initialization
+
+<ParamField path="_ready" type="void">
+  Initializes the game:
+  - Connects spawner, timer, and button signals
+  - Sets up UI process modes for pause handling
+  - Adds self to "worm_game" group
+  - Shows intro panel
+  
+  ```gdscript:main.gd:38-65
+  func _ready() -> void:
+      add_to_group("worm_game")
+      
+      spawner.spawned.connect(_on_spawner_spawned)
+      game_timer.timeout.connect(_on_game_over)
+      escape_timer.timeout.connect(_on_escape_timer)
+      retry_btn.pressed.connect(_on_retry_pressed)
+      back_btn.pressed.connect(_on_back_pressed)
+      
+      if backButton:
+          backButton.pressed.connect(_on_backButton_pressed)
+      
+      var ui_node := $UI
+      if ui_node is CanvasLayer:
+          ui_node.follow_viewport_enabled = true
+      
+      game_over_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+      game_over_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+      back_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+      backButton.process_mode = Node.PROCESS_MODE_ALWAYS
+      
+      game_over_panel.visible = false
+      
+      if bucket_sprite:
+          bucket_sprite.stop()
+      
+      _update_ui()
+      _show_intro()
+  ```
+</ParamField>
+
+<ParamField path="_show_intro" type="void">
+  Shows intro panel and pauses all game systems:
+  - Sets `is_paused = true`
+  - Pauses game_timer, escape_timer, and spawner
+  - Disables worm input
+  - Hides back button
+</ParamField>
+
+<ParamField path="_start_game" type="void">
+  Starts the game when intro button pressed:
+  - Hides intro panel
+  - Sets `is_paused = false`
+  - Unpauses all timers
+  - Enables worm input
+  - Starts 60-second countdown
+</ParamField>
+
+### Main Loop
+
+<ParamField path="_process" type="void">
+  Updates timer display each frame:
+  
+  ```gdscript:main.gd:104-109
+  func _process(_delta: float) -> void:
+      if is_paused:
+          return
+      
+      var t_left: float = max(0.0, game_timer.time_left)
+      ui_time.text = "%.2f s" % t_left
+  ```
+</ParamField>
+
+### Spawner Integration
+
+<ParamField path="_on_spawner_spawned" type="void">
+  Called when spawner creates a new worm. Sets up worm connections.
+  
+  **Parameters:**
+  - `worm` (Node): The spawned worm instance
+  
+  **Setup:**
+  - Assigns `game` reference to worm
+  - Connects `request_catch` and `escaped` signals
+  - Connects `input_event` for click detection
+  - Sets `input_pickable = true`
+  
+  ```gdscript:main.gd:112-126
+  func _on_spawner_spawned(worm: Node) -> void:
+      if "game" in worm:
+          worm.game = self
+      
+      if worm.has_signal("request_catch"):
+          worm.request_catch.connect(_on_worm_request_catch)
+      if worm.has_signal("escaped"):
+          worm.escaped.connect(_on_worm_escaped)
+      
+      if worm is Area2D:
+          worm.input_pickable = true
+          if worm.input_event.is_connected(_on_worm_input_event):
+              worm.input_event.disconnect(_on_worm_input_event)
+          
+          worm.input_event.connect(_on_worm_input_event.bind(worm))
+  ```
+</ParamField>
+
+<ParamField path="_on_worm_input_event" type="void">
+  Handles mouse clicks on worms. Calls `_on_worm_request_catch()` when left-clicked.
+  
+  **Parameters:**
+  - `_viewport` (Viewport)
+  - `event` (InputEvent)
+  - `_shape_idx` (int)
+  - `worm` (Node)
+</ParamField>
+
+### Worm Escape System
+
+<ParamField path="_on_escape_timer" type="void">
+  Called periodically to make worms escape from bucket:
+  - Decreases `bucket_count` by 1 (min 0)
+  - Spawns escaped worm with `start_escape()` behavior
+  - Worm starts at bucket position and swims away
+  
+  ```gdscript:main.gd:135-161
+  func _on_escape_timer() -> void:
+      if is_paused:
+          return
+      
+      if bucket_count &lt;= 0:
+          return
+      
+      bucket_count = max(0, bucket_count - 1)
+      _update_ui()
+      
+      var w = spawner.worm_scene.instantiate()
+      $Playfield.add_child(w)
+      
+      if "game" in w:
+          w.game = self
+      
+      if w.has_method("start_escape"):
+          w.start_escape(bucket.global_position)
+      
+      # Connect signals...
+  ```
+</ParamField>
+
+### Worm Catching
+
+<ParamField path="_on_worm_request_catch" type="void">
+  Main catch logic triggered when player clicks a worm.
+  
+  **Parameters:**
+  - `worm` (Node): The worm being caught
+  
+  **Bad Worm Logic:**
+  - Checks `worm.is_bad` property
+  - Plays fail sound
+  - Sets `is_stunned = true` for 2 seconds
+  - Calls `nyuron.stun(2.0)`
+  - Starts damage pulse visual effect
+  - Removes worm from scene
+  
+  **Normal Worm Logic:**
+  - Calls `nyuron.shoot_to(worm_position, is_recapture)`
+  - `is_recapture` is `true` if worm state is "ESCAPING"
+  - Waits for `claw_reached_target` signal
+  - Attaches worm to claw tip
+  - Waits for `shot_finished` signal
+  - Calls `worm.detach_and_go_to_bucket()`
+  - Increments `score` by 1 (only if not recapture)
+  - Increments `bucket_count` by 1
+  - Plays catch sound with pitch variation
+  
+  ```gdscript:main.gd:164-218
+  func _on_worm_request_catch(worm: Node) -> void:
+      if is_paused:
+          return
+      if is_stunned:
+          return
+      
+      # Bad worm logic
+      if "is_bad" in worm and worm.is_bad:
+          if sfx_fail:
+              sfx_fail.play()
+          
+          is_stunned = true
+          if nyuron.has_method("stun"):
+              nyuron.stun(2.0)
+          _start_damage_pulse()
+          
+          get_tree().create_timer(2.0).timeout.connect(func ():
+              is_stunned = false
+              _stop_damage_pulse()
+          )
+          
+          if is_instance_valid(worm):
+              worm.queue_free()
+          return
+      
+      # Normal worm catching with claw mechanics...
+      var is_recapture: bool = ("state" in worm and worm.state == "ESCAPING")
+      
+      if nyuron.has_method("shoot_to"):
+          nyuron.shoot_to(worm.global_position, is_recapture)
+      # ... signal connections for claw animation
+  ```
+</ParamField>
+
+<ParamField path="_on_worm_escaped" type="void">
+  Called when a worm fully escapes off-screen:
+  - Decreases score by 1 (min 0)
+  - Updates UI
+  - Prints escape message
+  
+  **Parameters:**
+  - `_worm` (Node): The escaped worm
+</ParamField>
+
+### Game Over
+
+<ParamField path="_on_game_over" type="void">
+  Called when 60-second timer expires:
+  - Stops spawner and escape timer
+  - Updates time label to "Fin. Puntos: X"
+  - Saves high score via ScoreManager
+  - Calculates coins: `score × 2.5`
+  - Disables all worm input
+  - Shows game over panel
+  
+  ```gdscript:main.gd:229-253
+  func _on_game_over() -> void:
+      if is_paused:
+          return
+      
+      $Playfield/Spawner/SpawnTimer.stop()
+      escape_timer.stop()
+      
+      ui_time.text = "Fin. Puntos: %d" % score
+      
+      if score > 0:
+          var score_manager = get_node("/root/ScoreManager")
+          if score_manager:
+              score_manager.save_high_score("worm_catch", score)
+              var coins_earned = int(score * 2.5)
+              if coins_earned > 0:
+                  score_manager.add_coins(coins_earned)
+                  print("Ganaste:", coins_earned, "monedas")
+                  last_coins_gained = coins_earned
+      
+      _show_game_over_panel()
+      
+      for worm in $Playfield.get_children():
+          if worm is Area2D:
+              worm.input_pickable = false
+  ```
+</ParamField>
+
+<ParamField path="_show_game_over_panel" type="void">
+  Displays the game over panel with final score and coins earned.
+</ParamField>
+
+### Navigation
+
+<ParamField path="_on_back_pressed" type="void">
+  Returns to main menu. Resumes game if paused first.
+</ParamField>
+
+<ParamField path="_on_retry_pressed" type="void">
+  Reloads current scene to restart game.
+</ParamField>
+
+<ParamField path="_on_backButton_pressed" type="void">
+  Toggles pause when back button pressed during gameplay.
+</ParamField>
+
+### UI Updates
+
+<ParamField path="_update_ui" type="void">
+  Updates score label and bucket sprite animation:
+  
+  **Bucket States:**
+  - 0 worms: "balde vacio"
+  - 1 worm: "con 1 gusano"
+  - 2 worms: "con 2 gusano"
+  - 3 worms: "con 3 gusano"
+  - 4 worms: "con 4 gusano"
+  - 5+ worms: "balde lleno"
+  
+  ```gdscript:main.gd:274-286
+  func _update_ui() -> void:
+      ui_score.text = "Puntos: %d" % score
+      
+      if bucket_sprite:
+          match bucket_count:
+              0: bucket_sprite.play("balde vacio")
+              1: bucket_sprite.play("con 1 gusano")
+              2: bucket_sprite.play("con 2 gusano")
+              3: bucket_sprite.play("con 3 gusano")
+              4: bucket_sprite.play("con 4 gusano")
+              _: bucket_sprite.play("balde lleno")
+  ```
+</ParamField>
+
+### Visual Effects
+
+<ParamField path="_start_damage_pulse" type="void">
+  Starts looping red border pulse effect when bad worm is caught:
+  - Tweens shader intensity 0.0 → 0.4 → 0.0
+  - Loop continues until `_stop_damage_pulse()` called
+  - 0.2s per pulse phase
+</ParamField>
+
+<ParamField path="_stop_damage_pulse" type="void">
+  Stops damage pulse tween and resets shader intensity to 0.0
+</ParamField>
+
+### Pause System
+
+<ParamField path="pause_game" type="void">
+  Pauses the game:
+  - Pauses game_timer and escape_timer
+  - Pauses spawner timer
+  - Disables Nyuron processing and animation
+  - Calls `pause_all_worms(true)`
+  - Stops bucket sprite animation
+  - Kills damage tween if active
+  - Shows game over panel with "Pausa" title
+  
+  ```gdscript:main.gd:310-338
+  func pause_game():
+      print("Pausando juego...")
+      is_paused = true
+      
+      game_timer.paused = true
+      escape_timer.paused = true
+      if spawner and spawner.has_node("SpawnTimer"):
+          spawner.get_node("SpawnTimer").paused = true
+      
+      if nyuron:
+          nyuron.process_mode = Node.PROCESS_MODE_DISABLED
+          var nyuron_anim := nyuron.get_node_or_null("AnimatedSprite2D")
+          if nyuron_anim:
+              nyuron_anim.speed_scale = 0.0
+      
+      pause_all_worms(true)
+      
+      if bucket_sprite:
+          bucket_sprite.speed_scale = 0.0
+      
+      if damage_tween:
+          damage_tween.kill()
+      
+      game_over_panel.visible = true
+      title_lbl.text = "Pausa"
+      score_lbl.text = "Puntos: %d" % score
+      back_btn.visible = true
+  ```
+</ParamField>
+
+<ParamField path="resume_game" type="void">
+  Resumes from pause:
+  - Unpauses all timers
+  - Re-enables Nyuron and worms
+  - Resumes animations
+  - Hides game over panel
+</ParamField>
+
+<ParamField path="pause_all_worms" type="void">
+  Helper to pause/unpause all worms in Playfield.
+  
+  **Parameters:**
+  - `pause` (bool): If `true`, disables worm processing and sets animation speed to 0.0. If `false`, re-enables.
+  
+  ```gdscript:main.gd:371-385
+  func pause_all_worms(pause: bool):
+      var worm_count = 0
+      for worm in $Playfield.get_children():
+          if is_instance_valid(worm) and worm is Area2D:
+              if pause:
+                  worm.process_mode = Node.PROCESS_MODE_DISABLED
+                  var worm_anim := worm.get_node_or_null("AnimatedSprite2D")
+                  if worm_anim:
+                      worm_anim.speed_scale = 0.0
+              else:
+                  worm.process_mode = Node.PROCESS_MODE_INHERIT
+                  var worm_anim := worm.get_node_or_null("AnimatedSprite2D")
+                  if worm_anim:
+                      worm_anim.speed_scale = 1.0
+              worm_count += 1
+  ```
+</ParamField>
+
+## Scene Structure Requirements
+
+The scene must include:
+- Nyuron character node with `shoot_to()`, `stun()` methods and `claw_reached_target`, `shot_finished` signals
+- Spawner node with `spawned` signal and `worm_scene` property
+- Bucket node (Node2D) with animated sprite showing fill states
+- Playfield node (container for spawned worms)
+- UI elements: score label, timer label, damage border with shader
+- Game timer (60s) and escape timer
+- Intro and game over panels
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="Worm Bucket Guide" icon="gamepad" href="/minigames/worm-bucket">
+    User guide for the Worm Bucket minigame
+  </Card>
+  <Card title="ScoreManager API" icon="database" href="/api/score-manager">
+    High score and coin management system
+  </Card>
+</CardGroup>

@@ -8,10 +8,6 @@
     "dark": "#2E5F9E"
   },
   "favicon": "/favicon.svg",
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
   "navbar": {
     "primary": {
       "type": "github",
@@ -93,7 +89,9 @@
               "api/minigames/turtle-run-main",
               "api/minigames/food-catch-main",
               "api/minigames/counting-animals-main",
-              "api/minigames/memorice-main"
+              "api/minigames/memorice-main",
+              "api/minigames/nyuron-color-main",
+              "api/minigames/worm-bucket-main"
             ]
           }
         ]
